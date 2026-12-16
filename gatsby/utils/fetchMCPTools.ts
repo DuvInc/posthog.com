@@ -9,6 +9,7 @@ const MCP_EXEC_COMMANDS_URL =
     'https://raw.githubusercontent.com/PostHog/posthog/refs/heads/master/services/mcp/schema/exec-command-reference.md'
 
 const MAX_DESCRIPTION_LENGTH = 300
+let masterTools: Record<string, MCPTool> | undefined
 
 function truncateDescription(text: string): string {
     if (text.length <= MAX_DESCRIPTION_LENGTH) return text
@@ -73,6 +74,7 @@ async function fetchJson<T>(url: string): Promise<T> {
 // merges them at runtime: generated entries overwrite hand-written ones with the same name
 // (same rule as services/mcp/src/tools/toolDefinitions.ts). Throws if either fetch fails.
 export async function fetchMCPToolDefinitions(branch: string = 'master'): Promise<Record<string, MCPTool>> {
+    if (branch === 'master' && masterTools) return masterTools
     const schemaUrl = `${MCP_SCHEMA_BASE_URL}/${branch}/services/mcp/schema`
     const [handwritten, generated] = await Promise.all([
         fetchJson<Record<string, MCPTool>>(`${schemaUrl}/tool-definitions.json`),
@@ -105,9 +107,10 @@ async function fetchExecCommandsMarkdown(): Promise<string | null> {
 }
 
 export async function fetchAndProcessMCPTools(): Promise<MCPToolsData> {
-    const execCommands = await fetchExecCommandsMarkdown()
+    const execCommands = fetchExecCommandsMarkdown()
     try {
         const mcpTools = await fetchMCPToolDefinitions()
+        if (process.env.NODE_ENV === 'production') masterTools = mcpTools
 
         const toolCategories: Record<string, { feature?: string; tools: ToolCategoryTool[] }> = {}
         const byName: Record<string, ToolByName> = {}
@@ -141,7 +144,7 @@ export async function fetchAndProcessMCPTools(): Promise<MCPToolsData> {
         return {
             categories: categoriesArray,
             byName,
-            execCommands,
+            execCommands: await execCommands,
             error: false,
         }
     } catch (error) {
@@ -149,7 +152,7 @@ export async function fetchAndProcessMCPTools(): Promise<MCPToolsData> {
         return {
             categories: null,
             byName: null,
-            execCommands,
+            execCommands: await execCommands,
             error: true,
         }
     }
