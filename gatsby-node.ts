@@ -176,6 +176,10 @@ export const onCreateWebpackConfig: GatsbyNode['onCreateWebpackConfig'] = ({ sta
             config.entry['mdx-html'] = 'gatsby-plugin-mdx/utils/wrap-root-render-html-entry'
         }
 
+        if (stage === 'build-javascript' && process.env.GATSBY_MINIMAL === 'true') {
+            config.optimization.realContentHash = false
+        }
+
         config.resolve.plugins = config.resolve.plugins.filter(
             (plugin) => plugin.constructor.name !== 'GatsbyThemeComponentShadowingResolverPlugin'
         )
