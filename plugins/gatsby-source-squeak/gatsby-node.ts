@@ -193,7 +193,7 @@ export const sourceNodes: GatsbyNode['sourceNodes'] = async (
                             },
                         ],
                     },
-                    populate: '*',
+                    populate: ['avatar', 'leadTeams'],
                 },
                 leadProfiles: {
                     filters: {
